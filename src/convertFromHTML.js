@@ -199,7 +199,10 @@ function processInlineTag(tag, node, currentStyle) {
   const styleToCheck = inlineTags[tag];
   if (styleToCheck) {
     currentStyle = currentStyle.add(styleToCheck).toOrderedSet();
-  } else if (node instanceof HTMLElement) {
+  } else if (
+    node.namespaceURI === 'http://www.w3.org/1999/xhtml' &&
+    node.style
+  ) {
     const htmlElement = node;
     currentStyle = currentStyle
       .withMutations((style) => {
