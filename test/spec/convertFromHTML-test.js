@@ -193,6 +193,37 @@ describe('convertFromHTML', () => {
     testFixture(html);
   });
 
+  it('reads styles from a supplied DOM without a global HTMLElement', () => {
+    const body = document.createElement('div');
+    body.innerHTML = '<p><span style="font-weight: bold">test</span></p>';
+    const descriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      'HTMLElement'
+    );
+    try {
+      delete globalThis.HTMLElement;
+      const state = convertFromHTML('<p>ignored</p>', {}, () => body);
+      expect(state.getFirstBlock().getInlineStyleAt(0).has('BOLD')).toBe(true);
+    } finally {
+      Object.defineProperty(globalThis, 'HTMLElement', descriptor);
+    }
+  });
+
+  it('reads styles from a supplied DOM belonging to another window', () => {
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    try {
+      const body = iframe.contentDocument.body;
+      body.innerHTML = '<p><span style="font-style: italic">test</span></p>';
+      const state = convertFromHTML('<p>ignored</p>', {}, () => body);
+      expect(state.getFirstBlock().getInlineStyleAt(0).has('ITALIC')).toBe(
+        true
+      );
+    } finally {
+      iframe.remove();
+    }
+  });
+
   it('ul - nested', () => {
     const htmlFixture = `
       <ul>
